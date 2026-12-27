@@ -19,6 +19,14 @@ USBCamera::USBCamera(const std::string & open_name, const std::string & config_p
   usb_frame_rate_ = tools::read<double>(yaml, "usb_frame_rate");
   usb_gamma_ = tools::read<double>(yaml, "usb_gamma");
   usb_gain_ = tools::read<double>(yaml, "usb_gain");
+
+  // 新增：通用 USB 相机模式
+  // 配置文件中未提供时，默认使用原作者模式
+  if (yaml["usb_camera_generic"]) {
+      usb_camera_generic_ =
+          yaml["usb_camera_generic"].as<bool>();
+  }
+
   try_open();
 
   // 守护线程
@@ -100,22 +108,57 @@ void USBCamera::open()
     return;
   }
   sharpness_ = cap_.get(cv::CAP_PROP_SHARPNESS);
-  cap_.set(cv::CAP_PROP_FOURCC, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'));
-  cap_.set(cv::CAP_PROP_FPS, usb_frame_rate_);
-  cap_.set(cv::CAP_PROP_AUTO_EXPOSURE, 1);
-  cap_.set(cv::CAP_PROP_GAMMA, usb_gamma_);
-  cap_.set(cv::CAP_PROP_GAIN, usb_gain_);
 
-  if (sharpness_ == 2) {
-    device_name = "left";
-    cap_.set(cv::CAP_PROP_FRAME_WIDTH, image_width_);
-    cap_.set(cv::CAP_PROP_FRAME_HEIGHT, image_height_);
-    cap_.set(cv::CAP_PROP_EXPOSURE, usb_exposure_);
-  } else if (sharpness_ == 3) {
-    device_name = "right";
-    cap_.set(cv::CAP_PROP_FRAME_WIDTH, image_width_);
-    cap_.set(cv::CAP_PROP_FRAME_HEIGHT, image_height_);
-    cap_.set(cv::CAP_PROP_EXPOSURE, usb_exposure_);
+  // 保留原仓库的 MJPEG 格式
+  cap_.set(
+      cv::CAP_PROP_FOURCC,
+      cv::VideoWriter::fourcc('M', 'J', 'P', 'G')
+  );
+
+  if (usb_camera_generic_) {
+
+      // ==========================================
+      // 通用 USB 相机模式
+      // 适用于 Orbbec Gemini 335
+      // ==========================================
+
+      device_name = open_name_;
+
+      cap_.set(cv::CAP_PROP_FRAME_WIDTH, image_width_);
+      cap_.set(cv::CAP_PROP_FRAME_HEIGHT, image_height_);
+      cap_.set(cv::CAP_PROP_FPS, usb_frame_rate_);
+
+      // 暂时不主动修改曝光、Gamma、Gain
+      // 保留设备自身默认设置，避免不兼容
+
+  } else {
+
+      // ==========================================
+      // 原作者的 USB 相机模式
+      // 保持原有逻辑不变
+      // ==========================================
+
+      cap_.set(cv::CAP_PROP_FPS, usb_frame_rate_);
+      cap_.set(cv::CAP_PROP_AUTO_EXPOSURE, 1);
+      cap_.set(cv::CAP_PROP_GAMMA, usb_gamma_);
+      cap_.set(cv::CAP_PROP_GAIN, usb_gain_);
+
+      if (sharpness_ == 2) {
+
+          device_name = "left";
+
+          cap_.set(cv::CAP_PROP_FRAME_WIDTH, image_width_);
+          cap_.set(cv::CAP_PROP_FRAME_HEIGHT, image_height_);
+          cap_.set(cv::CAP_PROP_EXPOSURE, usb_exposure_);
+
+      } else if (sharpness_ == 3) {
+
+          device_name = "right";
+
+          cap_.set(cv::CAP_PROP_FRAME_WIDTH, image_width_);
+          cap_.set(cv::CAP_PROP_FRAME_HEIGHT, image_height_);
+          cap_.set(cv::CAP_PROP_EXPOSURE, usb_exposure_);
+      }
   }
 
   tools::logger()->info("{} USBCamera opened", device_name);

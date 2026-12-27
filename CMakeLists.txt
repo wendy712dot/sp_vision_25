@@ -185,5 +185,6 @@ target_link_libraries(
     fmt::fmt
     yaml-cpp
     tools
+    io
     auto_aim
 )

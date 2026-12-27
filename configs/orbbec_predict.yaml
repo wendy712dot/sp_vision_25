@@ -40,6 +40,14 @@ usb_exposure: 500 #1-80000______250
 usb_gamma: 160
 usb_gain: 10 #0-96
 
+# ===== Gemini 335 USB Camera =====
+usb_camera_generic: true
+
+image_width: 1280
+image_height: 720
+
+usb_frame_rate: 30
+
 #####-----工业相机参数-----#####
 camera_name: "hikrobot"
 exposure_ms: 0.8

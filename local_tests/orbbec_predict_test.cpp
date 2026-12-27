@@ -11,6 +11,7 @@
 #include "tasks/auto_aim/tracker.hpp"
 #include "tools/img_tools.hpp"
 #include "tools/logger.hpp"
+#include "io/usbcamera/usbcamera.hpp"
 
 // =====================================================
 // 姿态输入
@@ -38,7 +39,7 @@ Eigen::Quaterniond get_pose(Timestamp timestamp)
 int main(int argc, char** argv)
 {
     const std::string device =
-        argc > 1 ? argv[1] : "/dev/video10";
+        argc > 1 ? argv[1] : "video10";
 
     const std::string config_path =
         "configs/orbbec_predict.yaml";
@@ -65,22 +66,25 @@ int main(int argc, char** argv)
     // 1. 相机
     // =================================================
 
-    cv::VideoCapture cap(device, cv::CAP_V4L2);
 
-    if (!cap.isOpened())
-    {
-        std::cerr << "Cannot open camera!" << std::endl;
-        return -1;
-    }
+    io::USBCamera camera(device, config_path);
 
-    cap.set(
-        cv::CAP_PROP_FOURCC,
-        cv::VideoWriter::fourcc('M', 'J', 'P', 'G')
-    );
+    // cv::VideoCapture cap(device, cv::CAP_V4L2);
 
-    cap.set(cv::CAP_PROP_FRAME_WIDTH, 1280);
-    cap.set(cv::CAP_PROP_FRAME_HEIGHT, 720);
-    cap.set(cv::CAP_PROP_FPS, 30);
+    // if (!cap.isOpened())
+    // {
+    //     std::cerr << "Cannot open camera!" << std::endl;
+    //     return -1;
+    // }
+
+    // cap.set(
+    //     cv::CAP_PROP_FOURCC,
+    //     cv::VideoWriter::fourcc('M', 'J', 'P', 'G')
+    // );
+
+    // cap.set(cv::CAP_PROP_FRAME_WIDTH, 1280);
+    // cap.set(cv::CAP_PROP_FRAME_HEIGHT, 720);
+    // cap.set(cv::CAP_PROP_FPS, 30);
 
     // =================================================
     // 2. 原仓库算法初始化
@@ -109,10 +113,15 @@ int main(int argc, char** argv)
         // 图像输入（Gemini 335 适配部分）
         // ---------------------------------------------
 
-        if (!cap.read(img) || img.empty())
-            break;
+        std::chrono::steady_clock::time_point timestamp;
 
-        auto timestamp = std::chrono::steady_clock::now();
+        camera.read(img, timestamp);
+
+        if (img.empty())
+        {
+            tools::logger()->warn("Received empty camera frame");
+            continue;
+        }
 
         // ---------------------------------------------
         // 姿态输入（未来 IMU 接入位置）
@@ -263,7 +272,7 @@ int main(int argc, char** argv)
         frame_count++;
     }
 
-    cap.release();
+    // cap.release();
     cv::destroyAllWindows();
 
     return 0;

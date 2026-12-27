@@ -35,6 +35,9 @@ private:
   double image_width_, image_height_;
   int usb_gamma_, usb_gain_;
   bool quit_, ok_;
+  
+  bool usb_camera_generic_ = false;
+
   std::thread capture_thread_;
   std::thread daemon_thread_;
   tools::ThreadSafeQueue<CameraData> queue_;
