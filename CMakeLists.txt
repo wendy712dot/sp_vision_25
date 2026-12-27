@@ -129,3 +129,61 @@ if(ament_cmake_FOUND AND rclcpp_FOUND AND std_msgs_FOUND AND rosidl_typesupport_
 else()
     message(STATUS "ROS2 environment not found, skipping ROS2-related code.")
 endif()
+
+
+# ======================================
+# Orbbec Gemini 335 + YOLO Test
+# ======================================
+
+add_executable(
+    orbbec_yolo_test
+    local_tests/orbbec_yolo_test.cpp
+)
+
+target_link_libraries(
+    orbbec_yolo_test
+    PRIVATE
+    ${OpenCV_LIBS}
+    fmt::fmt
+    yaml-cpp
+    tools
+    auto_aim
+)
+
+# ======================================
+# Orbbec Gemini 335 + YOLO + PnP Test
+# ======================================
+
+add_executable(
+    orbbec_pnp_test
+    local_tests/orbbec_pnp_test.cpp
+)
+
+target_link_libraries(
+    orbbec_pnp_test
+    PRIVATE
+    ${OpenCV_LIBS}
+    fmt::fmt
+    yaml-cpp
+    tools
+    auto_aim
+)
+
+# ======================================
+# Orbbec Gemini 335 - Armor Prediction
+# ======================================
+
+add_executable(
+    orbbec_predict_test
+    local_tests/orbbec_predict_test.cpp
+)
+
+target_link_libraries(
+    orbbec_predict_test
+    PRIVATE
+    ${OpenCV_LIBS}
+    fmt::fmt
+    yaml-cpp
+    tools
+    auto_aim
+)
